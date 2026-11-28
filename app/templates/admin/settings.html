@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% from "_macros.html" import setting_field, setting_select, setting_check %}
+{% block title %}Einstellungen{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Einstellungen</h1><div class="muted">Änderungen werden automatisch gespeichert. Hinter jedem Feld kannst du die letzte Änderung rückgängig machen.</div></div></div>
+
+<details class="fold" id="organisation" open>
+  <summary>Organisation</summary>
+  <div class="body">
+    <div class="grid">
+      {{ setting_field('Name', 'org_name', setting('org_name')) }}
+      {{ setting_field('Straße und Hausnummer', 'org_street', setting('org_street')) }}
+      {{ setting_field('PLZ, Ort', 'org_city', setting('org_city')) }}
+      {{ setting_field('Telefonnummer', 'org_phone', setting('org_phone')) }}
+      {{ setting_field('Zentrale Mail-Adresse', 'org_email', setting('org_email')) }}
+      {{ setting_field('Mail-Domain', 'mail_domain', setting('mail_domain'), hint='Wird mit dem Loginnamen zur Mailadresse verbunden, z. B. mmuster@' ~ setting('mail_domain')) }}
+      {{ setting_field('Website', 'org_web', setting('org_web')) }}
+      {{ setting_field('Registernummer (optional)', 'org_register', setting('org_register'), maxlength=60) }}
+      {{ setting_field('Datenschutzbeauftragte:r', 'org_dsb', setting('org_dsb'), hint='Name und Kontakt; erscheint im Kopf des Verzeichnisses.') }}
+      {{ setting_field('Adresse der Anwendung', 'base_url', setting('base_url'), hint='Wird für Links in Mails verwendet.') }}
+      {{ setting_field('Link des Logos in der Kopfzeile', 'header_logo_link', setting('header_logo_link'), hint='z. B. https://www.example.org, / für die Startseite oder file:///F:/Ordner/Datei.html für eine lokale Datei (manche Browser blockieren lokale Links auf Webseiten)') }}
+      {{ setting_field('Link der Bezeichnung „SMART-VVT“', 'header_title_link', setting('header_title_link'), hint='z. B. die Intranet-Startseite, / für die Startseite oder file:/// für eine lokale Datei') }}
+    </div>
+    <div class="sep"></div>
+    <div class="label">Logo (oben rechts in Berichten und in der Kopfzeile)</div>
+    <div class="inline" style="margin-top:.4rem;flex-wrap:wrap">
+      <img src="{{ url_for('auth.logo') }}?v={{ setting('logo_file') }}" alt="Logo" style="height:48px;border-radius:6px;border:1px solid var(--border)">
+      <form method="post" action="{{ url_for('admin.upload_logo') }}" enctype="multipart/form-data" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="logo" accept=".png,.jpg,.jpeg">
+        <button class="btn small">Hochladen</button>
+      </form>
+      {% if setting('logo_file') %}
+      <form method="post" action="{{ url_for('admin.remove_logo') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small danger">Eigenes Logo entfernen</button></form>
+      {% endif %}
+    </div>
+  </div>
+</details>
+
+<details class="fold" id="anmeldung">
+  <summary>Anmeldung (Windows-Domäne)</summary>
+  <div class="body">
+    <p class="muted small" style="margin-top:0">Domänenkonten melden sich mit Windows-Loginname und -Passwort an. Das Passwort prüft der Directory Server; SMART-VVT speichert es nicht.</p>
+    <div class="grid">
+      {{ setting_select('Standard für neue Benutzer:innen', 'auth_default', setting('auth_default'), [('ldap','Windows-Domäne'),('local','Lokales Passwort')]) }}
+      {{ setting_field('LDAP-Server', 'ldap_host', setting('ldap_host')) }}
+      {{ setting_select('Verbindung', 'ldap_mode', setting('ldap_mode'), [('ldaps','LDAPS (verschlüsselt, Port 636)'),('starttls','STARTTLS (Port 389)'),('plain','unverschlüsselt (nicht empfohlen)')]) }}
+      {{ setting_field('Port', 'ldap_port', setting('ldap_port')) }}
+      {{ setting_field('Windows-Domäne', 'ldap_domain', setting('ldap_domain'), hint='Anmeldung als loginname@domäne') }}
+      {{ setting_check('Server-Zertifikat prüfen', 'ldap_verify', setting('ldap_verify'), 'Nur einschalten, wenn der Directory Server ein vertrauenswürdiges Zertifikat hat.') }}
+    </div>
+    <div class="sep"></div>
+    <form method="post" action="{{ url_for('admin.ldap_test') }}" class="inline" style="max-width:720px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="text" name="username" placeholder="Domänen-Loginname" autocomplete="off">
+      <input type="password" name="password" placeholder="Passwort" autocomplete="new-password">
+      <button class="btn">Anmeldung testen</button>
+    </form>
+  </div>
+</details>
+
+<details class="fold" id="mail">
+  <summary>Mailversand {% if outbox_count %}<span class="count">{{ outbox_count }} Mail(s) in der Warteschlange</span>{% endif %}</summary>
+  <div class="body">
+    <p class="muted small" style="margin-top:0">Das System kann Mails an Benutzer:innen versenden, wenn Daten geändert werden oder Löschfristen fällig sind.</p>
+    <div class="grid">
+      {{ setting_field('Serveradresse', 'smtp_host', setting('smtp_host')) }}
+      {{ setting_field('Port', 'smtp_port', setting('smtp_port')) }}
+      {{ setting_select('Verschlüsselung', 'smtp_security', setting('smtp_security'), [('starttls','STARTTLS'),('ssl','SSL/TLS'),('none','keine')]) }}
+      {{ setting_field('Loginname', 'smtp_user', setting('smtp_user')) }}
+      <div class="field">
+        <label>Passwort</label>
+        <input type="password" data-save data-kind="password" data-no-undo="1" data-url="{{ url_for('api.setting_update') }}" data-key="smtp_password" autocomplete="new-password"
+          placeholder="{{ '•••••• (gespeichert)' if has_smtp_pw else '' }}">
+        <span class="hint">Wird verschlüsselt gespeichert. Zum Ändern neu eingeben.</span>
+      </div>
+      {{ setting_field('Absender-Mailadresse', 'smtp_from', setting('smtp_from'), placeholder='smart-vvt@' ~ setting('mail_domain')) }}
+    </div>
+    <div class="sep"></div>
+    <form method="post" action="{{ url_for('admin.mail_test') }}" class="inline" style="max-width:620px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="email" name="to" placeholder="Empfänger der Testmail" value="{{ g.user.email(setting('mail_domain')) if not g.user.is_emergency else setting('org_email') }}">
+      <button class="btn">Testmail senden</button>
+    </form>
+    {% if outbox_pending %}
+    <h3>Noch nicht verschickte Mails</h3>
+    <table class="list small"><thead><tr><th>Erstellt</th><th>An</th><th>Betreff</th><th>Fehler</th></tr></thead><tbody>
+      {% for m in outbox_pending %}<tr><td class="nowrap">{{ m.created_at|d }}</td><td>{{ m.to }}</td><td>{{ m.subject }}</td><td class="small" style="color:var(--danger)">{{ m.error }}</td></tr>{% endfor %}
+    </tbody></table>
+    <form method="post" action="{{ url_for('admin.outbox_clear') }}" onsubmit="return confirm('Alle wartenden Mails verwerfen?')" style="margin-top:.6rem">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small danger">Warteschlange leeren</button></form>
+    {% endif %}
+  </div>
+</details>
+
+<details class="fold" id="sicherung">
+  <summary>Sicherung {% if setting('state_last_backup') %}<span class="count">zuletzt {{ setting('state_last_backup') }}</span>{% endif %}</summary>
+  <div class="body">
+    <p class="muted small" style="margin-top:0">Zusätzlich zu den hier hinterlegten Sicherungen sollten einmalig und bei Systemänderungen zumindest folgende Daten im Docker-Verzeichnis gesichert werden:
+      <span class="mono">docker-compose*.yml</span> und <span class="mono">.env</span>.</p>
+    <div class="grid">
+      <div class="field">
+        <label>Sicherungs-Passphrase</label>
+        <input type="password" data-save data-kind="password" data-no-undo="1" data-url="{{ url_for('api.setting_update') }}" data-key="backup_passphrase" autocomplete="new-password"
+          placeholder="{{ '•••••• (gespeichert)' if has_pass else 'noch nicht gesetzt' }}">
+        <span class="hint">Verschlüsselt das ZIP-Archiv (AES-256, mit 7-Zip zu öffnen). <strong>Bitte zusätzlich außerhalb von SMART-VVT aufbewahren</strong> – ohne sie lässt sich keine Sicherung öffnen.</span>
+      </div>
+      {{ setting_field('Täglicher Sicherungszeitpunkt', 'backup_time', setting('backup_time'), type='time') }}
+      {{ setting_field('Anzahl aufbewahrter Sicherungen', 'backup_keep', setting('backup_keep')) }}
+    </div>
+    {% if setting('state_last_backup_error') %}<div class="flash error" style="margin-top:.8rem">{{ setting('state_last_backup_error') }}</div>{% endif %}
+    <div class="sep"></div>
+    <form method="post" action="{{ url_for('admin.backup_now') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn" {{ 'disabled' if not has_pass }}>Jetzt sichern</button></form>
+    {% if backups %}
+    <h3>Vorhandene Sicherungen (Verzeichnis „backups“ auf dem Server)</h3>
+    <table class="list small"><tbody>
+      {% for b in backups[:10] %}<tr><td class="mono">{{ b.name }}</td><td>{{ (b.size/1024)|round(1) }} KB</td><td><a href="{{ url_for('admin.backup_download', name=b.name) }}">herunterladen</a></td></tr>{% endfor %}
+    </tbody></table>
+    {% if backups|length > 10 %}<p class="muted small">… und {{ backups|length - 10 }} ältere.</p>{% endif %}
+    {% endif %}
+  </div>
+</details>
+
+<details class="fold" id="prozesse">
+  <summary>Prozesse und Rollenrechte</summary>
+  <div class="body">
+    <div class="grid">
+      {{ setting_field('Tägliche Fristprüfung um', 'job_time', setting('job_time'), type='time', hint='Fällige Löschungen und Eskalationen werden dann per Mail verschickt.') }}
+      {{ setting_field('Zeitraum bis Eskalation (Tage)', 'escalation_days', setting('escalation_days'), maxlength=2, hint='Zeitraum bis bei ausbleibender Löschung die Administration informiert wird.') }}
+      {{ setting_field('Löschung von Datenbankeinträgen (Jahre)', 'purge_years', setting('purge_years'), maxlength=2,
+         hint='Gelöschte Einträge werden nach Abschluss des Jahres nach der letzten Bearbeitung + n Jahren endgültig entfernt. Leer = nie.') }}
+      {{ setting_field('Mail-Zusammenfassung nach Eingabe (Minuten)', 'summary_minutes', setting('summary_minutes'),
+         hint='Kleine Zahlen können bei jeder Feldänderung zu Mail-Zusammenfassungen führen (Richtwert: 10 Minuten).') }}
+    </div>
+    <div class="sep"></div>
+    <div class="label">Rollenrechte der Bearbeitung</div>
+    {{ setting_check('Bearbeitung auf Instanzbearbeitung einschränken', 'role_projekt_only_instances', setting('role_projekt_only_instances'),
+       'Bearbeiter:innen können dann keine Verarbeitungstätigkeiten anlegen oder ändern, nur Instanzen und deren Dokumente.') }}
+    {{ setting_check('Bearbeitung kann VTs und Instanzen anderer lesen', 'role_projekt_read_others', setting('role_projekt_read_others'),
+       'Ohne dieses Recht sehen Bearbeiter:innen nur die Stammdaten der VTs sowie eigene Instanzen und Dokumente.') }}
+  </div>
+</details>
+
+<details class="fold" id="kategorien">
+  <summary>Datenkategorien und Löschfristen <span class="count">{{ cats|length }}</span></summary>
+  <div class="body">
+    <p class="muted small" style="margin-top:0">Gelten für VTs, Instanzen und Dokumente/Daten. Kategorien mit Bezug zum Projektende sind nur wählbar, wenn ein Projektende eingetragen ist.
+      Kategorien mit Bezug zum Ablauf rechnen ab dem Feld „Ablauf“ des Dokuments; für sie gibt es keine jährliche Löschprüfung.
+      Eine Änderung der Frist berechnet die Löschdaten offener Dokumente neu.</p>
+    <table class="list edit"><thead><tr><th>Kategoriebezeichnung</th><th style="width:16%">Löschfrist</th><th style="width:36%">Referenz</th><th style="width:3rem"></th></tr></thead><tbody>
+    {% for c in cats %}
+    {% set cu = url_for('api.category_field', cid=c.id) %}
+    <tr data-row id="row-{{ c.id }}">
+      <td><div class="field"><input type="text" value="{{ c.name }}" data-save data-kind="text" data-url="{{ cu }}" data-field="name"></div></td>
+      <td><div class="field"><select data-save data-kind="select" data-url="{{ cu }}" data-field="frist">{% for v,l,m in FRISTEN %}<option value="{{ v }}" {{ 'selected' if v == c.frist }}>{{ l }}</option>{% endfor %}</select></div></td>
+      <td><div class="field"><select data-save data-kind="select" data-url="{{ cu }}" data-field="referenz">{% for v,l in REFERENZEN %}<option value="{{ v }}" {{ 'selected' if v == c.referenz }}>{{ l }}</option>{% endfor %}</select></div></td>
+      <td><button class="btn-trash" type="button" {{ 'disabled title="Wird verwendet"' if c.id in cat_used else 'title="Löschen"' }} data-delete-url="{{ url_for('api.category_delete', cid=c.id) }}" data-confirm="Kategorie „{{ c.name }}“ löschen?">🗑</button></td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+    <button class="btn-plus" type="button" data-add-url="{{ url_for('api.category_add') }}" style="margin-top:.6rem">＋ Kategorie hinzufügen</button>
+  </div>
+</details>
+
+{% for kind, title in LOOKUP_KINDS.items() %}
+<details class="fold" id="liste-{{ kind }}">
+  <summary>{{ title }} <span class="count">{{ lookups[kind]|length }}</span></summary>
+  <div class="body">
+    <p class="muted small" style="margin-top:0">{{ LOOKUP_INTRO[kind] }}</p>
+    <table class="list edit"><thead><tr>
+      <th>Bezeichnung</th>
+      {% if kind == 'tom' %}<th style="width:40%">Beschreibung</th><th style="width:22%">Link</th>{% endif %}
+      {% if kind == 'doc_art' %}<th style="width:18%">Dateiauswahl</th>{% endif %}
+      <th style="width:3rem"></th></tr></thead><tbody>
+    {% for l in (lookups[kind]|sort(attribute='name') if kind == 'tom' else lookups[kind]) %}
+    {% set lu = url_for('api.lookup_field', lid=l.id) %}
+    <tr data-row id="row-{{ l.id }}">
+      <td><div class="field"><input type="text" value="{{ l.name }}" maxlength="{{ 100 if kind == 'tom' else 200 }}" data-save data-kind="text" data-url="{{ lu }}" data-field="name"></div></td>
+      {% if kind == 'tom' %}
+      <td><div class="field"><textarea maxlength="1000" style="min-height:2.4rem" data-save data-kind="textarea" data-url="{{ lu }}" data-field="description">{{ l.description }}</textarea></div></td>
+      <td><div class="field"><input type="text" maxlength="260" value="{{ l.link }}" data-save data-kind="text" data-url="{{ lu }}" data-field="link" placeholder="https://… oder Pfad"></div></td>
+      {% endif %}
+      {% if kind == 'doc_art' %}
+      <td><div class="field check-host"><label class="check"><input type="checkbox" {{ 'checked' if l.flag }} data-save data-kind="checkbox" data-url="{{ lu }}" data-field="flag"> Ordnerbrowser</label></div></td>
+      {% endif %}
+      <td><button class="btn-trash" type="button" {{ 'disabled title="Wird verwendet"' if usage[l.id] else 'title="Löschen"' }} data-delete-url="{{ url_for('api.lookup_delete', lid=l.id) }}" data-confirm="„{{ l.name }}“ löschen?">🗑</button></td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+    <button class="btn-plus" type="button" data-add-url="{{ url_for('api.lookup_add', kind=kind) }}" style="margin-top:.6rem">＋ Eintrag hinzufügen</button>
+  </div>
+</details>
+{% endfor %}
+
+<details class="fold" id="exporte">
+  <summary>CSV-Exporte</summary>
+  <div class="body">
+    <p class="muted small" style="margin-top:0">Gilt für alle CSV-Exporte (Verzeichnis, Dokumente/Daten, TOM). Für LibreOffice Calc und Excel unter Windows passt meist Semikolon mit UTF-8 (mit BOM).</p>
+    <div class="grid">
+      {{ setting_select('Trennzeichen', 'csv_delimiter', setting('csv_delimiter'), [(';','Semikolon ;'),(',','Komma ,'),('tab','Tabulator'),('|','senkrechter Strich |')]) }}
+      {{ setting_select('Kodierung', 'csv_encoding', setting('csv_encoding'), [('utf-8-sig','UTF-8 mit BOM (empfohlen)'),('utf-8','UTF-8 ohne BOM'),('cp1252','Windows-1252 (ANSI)'),('iso-8859-15','ISO-8859-15 (Latin-9)')]) }}
+    </div>
+  </div>
+</details>
+
+<details class="fold" id="freigaben">
+  <summary>Freigaben für den Ordnerbrowser <span class="count">{{ shares|length }}</span></summary>
+  <div class="body">
+    {{ setting_check('Löschdatum und VT-Dokumentennummer in Writer-, Calc-, Word- und Excel-Dateien hinterlegen', 'office_meta_enabled', setting('office_meta_enabled'),
+       'Bei verknüpften Dateien (.odt, .ods, .docx, .xlsx) auf einer Freigabe trägt SMART-VVT die benutzerdefinierten Felder „Löschdatum“, „VVT-Anwendung“ und „VVT-Doc-Nr“ ein und hält sie aktuell. Dafür braucht das Konto der Freigabe Schreibrechte; sonst können die Bearbeiter:innen die Datei mit den Feldern herunterladen und selbst speichern.') }}
+    <div class="sep"></div>
+    <p class="muted small" style="margin-top:0">Ordnet einem Laufwerksbuchstaben bzw. UNC-Pfad, wie ihn die Mitarbeitenden kennen, den im Container eingebundenen Ordner zu.
+      Die Freigaben werden in der <span class="mono">docker-compose.yml</span> schreibgeschützt unter <span class="mono">/shares/…</span> eingebunden.
+      {% if mounted %}Derzeit eingebunden: {% for m in mounted %}<span class="mono">/shares/{{ m }}</span>{{ ', ' if not loop.last }}{% endfor %}.{% else %}Derzeit ist unter /shares nichts eingebunden.{% endif %}</p>
+    <table class="list edit"><thead><tr><th>Anzeigepfad (z. B. F:\ oder \\nas\daten)</th><th>Pfad im Container</th><th>Status</th><th style="width:3rem"></th></tr></thead><tbody>
+    {% for s in shares %}{% set su = url_for('api.share_field', sid=s.id) %}
+    <tr data-row id="row-{{ s.id }}">
+      <td><div class="field"><input type="text" value="{{ s.display_prefix }}" data-save data-kind="text" data-url="{{ su }}" data-field="display_prefix"></div></td>
+      <td><div class="field"><input type="text" value="{{ s.container_path }}" data-save data-kind="text" data-url="{{ su }}" data-field="container_path"></div></td>
+      <td><span data-exists class="tag {{ 'ok' if share_ok[s.id] else 'red' }}">{{ 'eingebunden' if share_ok[s.id] else 'nicht gefunden' }}</span></td>
+      <td><button class="btn-trash" type="button" title="Löschen" data-delete-url="{{ url_for('api.share_delete', sid=s.id) }}" data-confirm="Freigabe löschen?">🗑</button></td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+    <button class="btn-plus" type="button" data-add-url="{{ url_for('api.share_add') }}" style="margin-top:.6rem">＋ Freigabe hinzufügen</button>
+  </div>
+</details>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Abschnitt aus dem Anker öffnen
+  if (location.hash) { const el = document.querySelector(location.hash); if (el) { const d = el.closest('details') || (el.tagName === 'DETAILS' ? el : null); if (d) d.open = true; } }
+</script>
+{% endblock %}

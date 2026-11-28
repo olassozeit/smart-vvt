@@ -1,0 +1,16 @@
+# Interne Zertifikate: Caddy betreibt eine eigene Zertifizierungsstelle (CA).
+# Deren Stammzertifikat wird einmalig an die Clients verteilt (siehe PROXY-ANLEITUNG.md).
+# Hostnamen an die eigene Umgebung anpassen.
+{
+	local_certs
+	skip_install_trust
+}
+
+vvt.example.local {
+	reverse_proxy smartvvt:8000
+}
+
+# Weitere Anwendung, z. B.:
+# app2.example.local {
+#	reverse_proxy anwendung2:8080
+# }

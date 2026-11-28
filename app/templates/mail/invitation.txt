@@ -1,0 +1,12 @@
+Hallo {{ user.display_name }},
+
+für dich wurde ein Zugang zu SMART-VVT, dem Verzeichnis der Verarbeitungstätigkeiten
+von {{ setting('org_name') }}, eingerichtet.
+
+Loginname: {{ user.username }}
+
+Bitte lege über diesen Link dein Passwort fest (gültig für 7 Tage):
+{{ link }}
+
+Viele Grüße
+SMART-VVT

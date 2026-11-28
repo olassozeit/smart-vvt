@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% block title %}Benutzer:innen{% endblock %}{% block mainstyle %}max-width:1480px{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Benutzer:innen</h1>
+<div class="muted">Domänenkonten melden sich mit dem Windows-Passwort an. Lokale Konten erhalten eine Mail zum Setzen des Passworts.
+Änderungsmails: Zusammenfassungen geänderter VTs/Instanzen – sofort, als tägliche oder montägliche Sammelmail oder gar nicht. Erinnerungen an fällige Löschungen kommen immer.</div></div></div>
+
+<details class="fold" open><summary>Neue:n Benutzer:in anlegen</summary>
+<div class="body">
+<form method="post" action="{{ url_for('admin.user_create') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div class="field"><label>Loginname (wie in Windows)</label><input type="text" name="username" required></div>
+    <div class="field"><label>Vorname</label><input type="text" name="first_name"></div>
+    <div class="field"><label>Nachname</label><input type="text" name="last_name"></div>
+    <div class="field"><label>Telefonnummer</label><input type="text" name="phone"></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-top:.9rem">
+    <div class="field"><label>Abweichende Mailadresse</label><input type="email" name="email_override" placeholder="sonst loginname@{{ domain }}"></div>
+    <div class="field"><label>Rolle</label><select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == 'projekt' }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Anmeldung</label><select name="auth_source">
+      <option value="ldap" {{ 'selected' if setting('auth_default') == 'ldap' }}>Windows-Domäne</option>
+      <option value="local" {{ 'selected' if setting('auth_default') == 'local' }}>Lokales Passwort (Einladungsmail)</option></select></div>
+    <div class="field"><label>Änderungsmails</label><select name="change_mail">{% for k, v in CHANGE_MAIL.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div class="field"><label>&nbsp;</label><button class="btn primary" style="justify-content:center">Anlegen</button></div>
+  </div>
+</form>
+</div></details>
+
+<div class="card">
+<div class="tablewrap"><table class="list edit">
+  <thead><tr><th>Loginname</th><th>Vorname</th><th>Nachname</th><th>Telefon</th><th>Abw. Mailadresse</th><th>Rolle</th><th>Anmeldung</th><th>Änderungsmails</th><th>Aktiv</th><th>VTs</th><th></th></tr></thead>
+  <tbody>
+  {% for u in items %}{% set url = url_for('api.user_field', uid=u.id) %}{% set resp, co = refs[u.id] %}
+  <tr data-user-row data-row>
+    <td><strong>{{ u.username }}</strong>{% if u.is_emergency %} <span class="tag warn">Systembenutzer</span>{% endif %}
+      <div class="small muted" data-email>{{ u.email(domain) }}</div>
+      <div class="small muted">{{ 'zuletzt angemeldet ' ~ (u.last_login|d) if u.last_login else 'noch nie angemeldet' }}</div></td>
+    <td><div class="field"><input type="text" style="min-width:90px" value="{{ u.first_name }}" data-save data-kind="text" data-url="{{ url }}" data-field="first_name"></div></td>
+    <td><div class="field"><input type="text" style="min-width:90px" value="{{ u.last_name }}" data-save data-kind="text" data-url="{{ url }}" data-field="last_name"></div></td>
+    <td><div class="field"><input type="text" value="{{ u.phone }}" data-save data-kind="text" data-url="{{ url }}" data-field="phone"></div></td>
+    <td><div class="field"><input type="text" value="{{ u.email_override }}" data-save data-kind="text" data-url="{{ url }}" data-field="email_override"></div></td>
+    <td><div class="field"><select data-save data-kind="select" data-url="{{ url }}" data-field="role" style="min-width:140px" {{ 'disabled' if u.is_emergency }}>
+      {% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == u.role }}>{{ v }}</option>{% endfor %}</select></div></td>
+    <td><div class="field"><select data-save data-kind="select" data-url="{{ url }}" data-field="auth_source" style="min-width:105px" {{ 'disabled' if u.is_emergency }}>
+      <option value="ldap" {{ 'selected' if u.auth_source == 'ldap' }}>Domäne</option><option value="local" {{ 'selected' if u.auth_source == 'local' }}>lokal</option></select></div></td>
+    <td><div class="field"><select data-save data-kind="select" data-url="{{ url }}" data-field="change_mail" style="min-width:155px">
+      {% for k, v in CHANGE_MAIL.items() %}<option value="{{ k }}" {{ 'selected' if k == u.change_mail_mode }}>{{ v }}</option>{% endfor %}</select></div></td>
+    <td><div class="field check-host"><input type="checkbox" {{ 'checked' if u.active }} data-save data-kind="checkbox" data-url="{{ url }}" data-field="active" {{ 'disabled' if u.id == g.user.id }}></div></td>
+    <td class="small nowrap" title="verantwortlich / mitverantwortlich (VTs und Instanzen)">{{ resp|length }} v.<br>{{ co|length }} mv.</td>
+    <td class="nowrap">
+      {% if u.auth_source == 'local' and not u.is_emergency %}
+      <form method="post" action="{{ url_for('admin.user_invite', uid=u.id) }}" style="display:inline" onsubmit="return confirm('Neue Einladung an {{ u.email(domain) }} senden? Das bisherige Passwort wird ungültig.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small" title="Einladung/Passwortlink neu senden">✉</button></form>
+      {% endif %}
+      {% if not u.is_emergency and u.id != g.user.id %}
+      <form method="post" action="{{ url_for('admin.user_delete', uid=u.id) }}" style="display:inline" onsubmit="return confirm('{{ u.display_name }} löschen?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-trash" title="{{ 'Erst Zuständigkeiten übertragen' if resp or co else 'Löschen' }}" {{ 'disabled' if resp or co }}>🗑</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+</div>
+
+<details class="fold"><summary>Zuständigkeiten übertragen</summary>
+<div class="body">
+  <p class="muted small" style="margin-top:0">Überträgt alle Verantwortlichkeiten und Mitverantwortlichkeiten in VTs und Instanzen – z. B. vor dem Löschen eines Kontos.</p>
+  <form method="post" action="{{ url_for('admin.transfer') }}" class="inline" style="max-width:760px" onsubmit="return confirm('Zuständigkeiten übertragen?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="from">{% for u in items if not u.is_emergency %}<option value="{{ u.id }}">von: {{ u.display_name }}</option>{% endfor %}</select>
+    <select name="to">{% for u in items if u.active and not u.is_emergency %}<option value="{{ u.id }}">an: {{ u.display_name }}</option>{% endfor %}</select>
+    <button class="btn primary">Übertragen</button>
+  </form>
+</div></details>
+{% endblock %}

@@ -1,0 +1,30 @@
+SMART-VVT
+Copyright (C) 2026 Olaf Sosath
+
+Dieses Programm ist freie Software: Sie können es unter den Bedingungen der
+GNU Affero General Public License, Version 3 oder (nach Ihrer Wahl) jeder
+späteren Version, weitergeben und/oder verändern (siehe LICENSE).
+
+Entstehung
+----------
+SMART-VVT wurde ursprünglich für den eigenen Gebrauch in einem gemeinnützigen
+Verein entwickelt und mit dessen Zustimmung veröffentlicht. Der Code ist mit
+Unterstützung des KI-Assistenten Claude (Anthropic) entstanden; Anforderungen,
+Tests und Betrieb stammen vom Autor.
+
+Verwendete Software (nicht Teil dieses Repositorys, wird beim Bauen installiert)
+--------------------------------------------------------------------------------
+Flask, Werkzeug, Jinja2, itsdangerous   BSD-3-Clause      Pallets
+Flask-SQLAlchemy, Flask-WTF             BSD-3-Clause      Pallets-Eco / WTForms
+SQLAlchemy                              MIT               SQLAlchemy authors
+gunicorn                                MIT               Benoit Chesneau u. a.
+WeasyPrint                              BSD-3-Clause      CourtBouillon / Kozea
+ldap3                                   LGPL-3.0-or-later Giovanni Cannata
+pyzipper                                MIT               danifus
+lxml                                    BSD-3-Clause      lxml-Projekt
+python-dateutil                         Apache-2.0 / BSD  dateutil-Projekt
+cryptography                            Apache-2.0 / BSD  Python Cryptographic Authority
+Caddy (optionaler Reverse-Proxy)        Apache-2.0        Caddy-Projekt
+DejaVu-Schriften (PDF-Berichte)         freie Lizenz      DejaVu-Projekt
+
+Die Lizenztexte liegen den jeweiligen Paketen bei.

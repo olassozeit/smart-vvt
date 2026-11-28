@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_macros.html" import text %}{% block title %}Eigene Daten{% endblock %}
+{% block content %}
+{% set url = url_for('api.user_field', uid=u.id) %}
+<div class="pagehead"><div><h1>Eigene Daten</h1><div class="muted">Änderungen werden automatisch gespeichert.</div></div></div>
+<div class="card" data-user-row>
+  <div class="grid">
+    <div class="field"><label>Loginname</label><input type="text" value="{{ u.username }}" disabled></div>
+    <div class="field"><label>Rolle</label><input type="text" value="{{ u.role_label }}" disabled></div>
+    {{ text('Vorname', 'first_name', u.first_name, url) }}
+    {{ text('Nachname', 'last_name', u.last_name, url) }}
+    {{ text('Telefonnummer', 'phone', u.phone, url) }}
+    {{ text('Abweichende Mailadresse', 'email_override', u.email_override, url, hint='Leer lassen für die Standardadresse.') }}
+    <div class="field"><label>Änderungsmails</label>
+      <select data-save data-kind="select" data-url="{{ url }}" data-field="change_mail">
+        {% for k, v in CHANGE_MAIL.items() %}<option value="{{ k }}" {{ 'selected' if k == u.change_mail_mode }}>{{ v }}</option>{% endfor %}
+      </select>
+      <span class="hint">Zusammenfassungen geänderter VTs/Instanzen. Erinnerungen an fällige Löschungen kommen immer.</span></div>
+  </div>
+  <p class="muted small">Mails gehen an: <strong data-email>{{ u.email(setting('mail_domain')) }}</strong></p>
+  {% if u.auth_source == 'local' %}<a class="btn" href="{{ url_for('auth.change_password') }}">Passwort ändern</a>
+  {% else %}<p class="muted small">Dein Passwort ist dein Windows-Passwort und wird in der Domäne verwaltet.</p>{% endif %}
+</div>
+{% endblock %}

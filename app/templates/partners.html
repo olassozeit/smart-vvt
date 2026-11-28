@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Empfänger:innen/Partner:innen{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Empfänger:innen und Partner:innen</h1>
+<div class="muted">Konkrete Organisationen, an die Daten übermittelt werden. Die Kategorien pflegt die Administration.</div></div></div>
+<form class="card inline" style="flex-wrap:wrap" onsubmit="return false">
+  <input type="text" name="name" placeholder="Neue:r Empfänger:in" maxlength="200" style="flex:2;min-width:240px" autocomplete="off">
+  <select name="category_id" style="max-width:280px">
+    {% for c in cats %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+  </select>
+  <button class="btn primary" type="submit" data-partner-add="{{ url_for('api.partner_add') }}">＋ Hinzufügen</button>
+</form>
+<div class="card">
+  <div class="tablewrap"><table class="list edit">
+    <thead><tr><th style="width:30%">Kategorie</th><th>Bezeichnung</th><th style="width:3rem"></th></tr></thead>
+    <tbody>
+    {% for p in items %}
+    <tr data-row id="row-{{ p.id }}" {% if p.id == new_id %}style="background:var(--accent-soft)"{% endif %}>
+      <td><div class="field"><select data-save data-kind="select" data-url="{{ url_for('api.partner_field', pid=p.id) }}" data-field="category_id">
+        <option value="">– ohne –</option>
+        {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if c.id == p.category_id }}>{{ c.name }}</option>{% endfor %}
+      </select></div></td>
+      <td><div class="field"><input type="text" value="{{ p.name }}" maxlength="200" data-save data-kind="text" data-url="{{ url_for('api.partner_field', pid=p.id) }}" data-field="name"></div></td>
+      <td><button class="btn-trash" type="button" title="{{ 'Wird verwendet' if p.id in used else 'Löschen' }}" {{ 'disabled' if p.id in used }}
+        data-delete-url="{{ url_for('api.partner_delete', pid=p.id) }}" data-confirm="„{{ p.name }}“ löschen?">🗑</button></td>
+    </tr>
+    {% else %}<tr><td colspan="3" class="empty">Noch keine Einträge.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

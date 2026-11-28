@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Änderungshistorie{% endblock %}{% block mainstyle %}max-width:1480px{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Änderungshistorie</h1><div class="muted">{{ total }} Einträge. Einträge älter als acht Jahre werden automatisch gelöscht.</div></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('admin.history_txt', **request.args) }}" target="_blank">Als Text anzeigen</a>
+    <a class="btn" href="{{ url_for('admin.history_txt', download=1, **request.args) }}">Als Text speichern</a>
+  </div></div>
+<form method="get" class="card inline" style="flex-wrap:wrap">
+  <input type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="Suchbegriff (Nummer, Name, Feld, Wert)" style="flex:2">
+  <label class="small muted">von</label><input type="date" name="von" value="{{ request.args.get('von','') }}" style="max-width:170px">
+  <label class="small muted">bis</label><input type="date" name="bis" value="{{ request.args.get('bis','') }}" style="max-width:170px">
+  <button class="btn">Filtern</button>
+</form>
+<div class="card"><div class="tablewrap"><table class="list small" style="table-layout:fixed">
+  <colgroup><col style="width:10%"><col style="width:9%"><col style="width:16%"><col style="width:7%"><col style="width:10%"><col style="width:24%"><col style="width:24%"></colgroup>
+  <thead><tr><th>Zeitpunkt</th><th>Benutzer:in</th><th>Objekt</th><th>Aktion</th><th>Feld</th><th>Alt</th><th>Neu</th></tr></thead>
+  <tbody>{% for c in items %}
+  <tr><td style="white-space:nowrap">{{ c.ts|dshort }}</td><td style="overflow-wrap:break-word;hyphens:auto">{{ c.username }}</td><td style="overflow-wrap:break-word;hyphens:auto">{{ c.entity }} {{ c.entity_label }}</td><td>{{ c.action }}</td>
+    <td style="overflow-wrap:break-word;hyphens:auto">{{ c.field }}</td><td style="overflow-wrap:break-word;hyphens:auto">{{ c.old }}</td><td style="overflow-wrap:break-word;hyphens:auto">{{ c.new }}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">Keine Einträge.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if items|length == 500 %}<p class="muted small">Es werden die neuesten 500 Einträge angezeigt. Der Textexport enthält alle Treffer.</p>{% endif %}
+</div>
+{% endblock %}

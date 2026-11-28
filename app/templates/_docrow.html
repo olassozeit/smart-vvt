@@ -1,0 +1,72 @@
+{# Eine Zeile Dokument/Daten. Erwartet: d, editable, lookups, categories, eff_pe #}
+{% set durl = url_for('api.document_field', did=d.id) %}
+{% set done = d.status != 'offen' %}
+{% set overdue = d.loeschdatum and d.loeschdatum <= today and not done %}
+{% set can = editable and not done %}
+<div class="docrow{{ ' overdue' if overdue }}{{ ' done' if done }}" data-doc="{{ d.id }}" id="doc-{{ d.id }}">
+  <div class="dochead">
+    <span class="badge-num">{{ d.number }}</span>
+    <span>Löschdatum: <strong data-doc-date>{{ d.loeschdatum|d or '–' }}</strong></span>
+    <span class="tag warn" data-doc-hint {{ 'hidden' if not d.loeschhinweis }}>{{ d.loeschhinweis }}</span>
+    <span class="spacer"></span>
+    {% if editable %}
+    <label class="confirmbox" title="Löschung durchgeführt">
+      <input type="checkbox" data-confirm-doc="{{ d.id }}" {{ 'checked' if done }}> gelöscht
+    </label>
+    <button class="btn-trash" type="button" title="Eintrag entfernen (nur bei Fehleingabe)"
+      data-delete-url="{{ url_for('api.document_remove', did=d.id) }}" data-method="POST"
+      data-confirm="Diesen Eintrag entfernen? Das ist nur für Fehleingaben gedacht – eine durchgeführte Löschung bestätigst du mit dem Haken „gelöscht“."
+      data-lock-when-done {{ 'disabled' if done }}>🗑</button>
+    {% elif done %}<span class="tag ok">gelöscht</span>{% endif %}
+  </div>
+  <div class="st" data-confirm-msg>{% if done %}Löschung bestätigt am {{ d.confirmed_at|d }}{% if d.confirmed_by %} von {{ d.confirmed_by.display_name }}{% endif %}.{% endif %}</div>
+  <div class="docgrid">
+    <div class="field">
+      <label>Bezeichnung</label>
+      <input type="text" value="{{ d.title }}" maxlength="300" data-lock-when-done {% if can %}data-save data-kind="text" data-url="{{ durl }}" data-field="title"{% else %}disabled{% endif %}>
+    </div>
+    <div class="field">
+      <label>Art</label>
+      <select data-art-select data-lock-when-done {% if can %}data-save data-kind="select" data-url="{{ durl }}" data-field="art_id"{% else %}disabled{% endif %}>
+        <option value="" data-flag="0">– bitte wählen –</option>
+        {% for k in lookups.doc_art %}<option value="{{ k.id }}" data-flag="{{ 1 if k.flag else 0 }}" {{ 'selected' if k.id == d.art_id }}>{{ k.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>Datenkategorie</label>
+      <select data-lock-when-done {% if can %}data-save data-kind="select" data-url="{{ durl }}" data-field="datenkategorie_id"{% else %}disabled{% endif %}>
+        <option value="">– keine –</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}" data-ablauf="{{ 1 if c.needs_ablauf else 0 }}" {{ 'selected' if c.id == d.datenkategorie_id }} {{ 'disabled' if c.needs_projektende and not eff_pe and c.id != d.datenkategorie_id }}>{{ c.name }} ({{ FRIST_LABEL[c.frist] }}{{ ' nach Ablauf' if c.needs_ablauf }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>Erstellungsdatum</label>
+      <input type="date" value="{{ d.erstellungsdatum|iso }}" data-lock-when-done {% if can %}data-save data-kind="date" data-url="{{ durl }}" data-field="erstellungsdatum"{% else %}disabled{% endif %}>
+    </div>
+    <div class="field">
+      <label>Ablauf (optional)</label>
+      <input type="date" value="{{ d.ablauf|iso }}" data-lock-when-done {% if can %}data-save data-kind="date" data-url="{{ durl }}" data-field="ablauf"{% else %}disabled{% endif %}>
+      <span class="hint">z. B. Vertragsende – Bezug für Datenkategorien „nach Ablauf“</span>
+    </div>
+    {% if not (d.datenkategorie and d.datenkategorie.needs_ablauf) %}
+    <div class="field check-host">
+      <label>&nbsp;</label>
+      <label class="check" style="color:var(--text);font-weight:400;font-size:.92rem">
+        <input type="checkbox" {{ 'checked' if d.wiederkehrend }} data-lock-when-done {% if can %}data-save data-kind="checkbox" data-url="{{ durl }}" data-field="wiederkehrend"{% else %}disabled{% endif %}>
+        <span>Jährliche Löschprüfung<span class="desc">für fortlaufende Bestände, z. B. Kundendaten in der Warenwirtschaft – erste Prüfung nach der Frist der Datenkategorie, danach jährlich</span></span>
+      </label>
+    </div>
+    {% endif %}
+    <div class="field loc">
+      <label>Pfad/Link/Standort</label>
+      <div class="inline">
+        <input type="text" id="loc-{{ d.id }}" value="{{ d.location }}" placeholder="z. B. F:\Projekte\2027\Teilnehmerliste.xlsx, https://… oder „Aktenschrank Büro 2“"
+          data-lock-when-done {% if can %}data-save data-kind="text" data-url="{{ durl }}" data-field="location"{% else %}disabled{% endif %}>
+        {% if can and has_share %}<button class="btn small" type="button" data-browse="loc-{{ d.id }}" {{ 'hidden' if not (d.art and d.art.flag) }}>📁 Auswählen</button>{% endif %}
+      </div>
+      <div class="st" data-meta-msg></div>
+    </div>
+  </div>
+</div>

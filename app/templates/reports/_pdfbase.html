@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>{% block title %}{% endblock %}</title>
+<style>
+  @page { size: {% block pagesize %}A4{% endblock %}; margin: 14mm 12mm 16mm 12mm;
+    @bottom-left { content: "{{ org.name }} · {% block doctitle %}{% endblock %} · Stand {{ generated.strftime('%d.%m.%Y') }}"; font-size: 7.5pt; color: #666; font-family: "DejaVu Sans", Arial, sans-serif; }
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 7.5pt; color: #666; font-family: "DejaVu Sans", Arial, sans-serif; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 8.5pt; color: #111; line-height: 1.35; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4mm; }
+  .head img { height: 15mm; }
+  h1 { font-size: 15pt; margin: 0 0 3mm; }
+  h2 { font-size: 11pt; margin: 6mm 0 2mm; }
+  h3 { font-size: 9.5pt; margin: 4mm 0 1.5mm; }
+  .resp { display: grid; grid-template-columns: 55mm 65mm 90mm; column-gap: 6mm; row-gap: .5mm; font-size: 8.5pt; }
+  .resp .lbl { font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  td, th { overflow-wrap: anywhere; hyphens: auto; }
+  th, td { border: .5pt solid #888; padding: 1.4mm 1.6mm; vertical-align: top; text-align: left; }
+  th { background: #e4efe9; font-size: 7.6pt; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  .num { font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; white-space: nowrap; }
+  ul { margin: 0; padding-left: 3.5mm; }
+  li { margin: 0; }
+  .inst td { background: #fafafa; }
+  .inst td:first-child { padding-left: 5mm; }
+  .muted { color: #666; }
+  .kv th { width: 30%; background: #f1f6f3; }
+  ul.b { list-style: none; padding-left: 0; }
+  ul.b li { padding-left: 2.2mm; text-indent: -2.2mm; }
+  ul.b li::before { content: "•"; display: inline-block; width: 2.2mm; text-indent: 0; }
+  td.contact { hyphens: manual; }
+  td.l { padding-left: .6mm; }
+</style>
+{% if html_mode %}<style>
+  body { margin: 18px; font-size: 12.5px; }
+  .head img { height: 56px; }
+  .toolbar { margin-bottom: 12px; font-family: system-ui, sans-serif; }
+  .toolbar a, .toolbar button { font: inherit; margin-right: 10px; }
+  @media print { .toolbar { display: none; } body { margin: 0; font-size: 8.5pt; } }
+</style>{% endif %}</head>
+<body>
+{% if html_mode %}<div class="toolbar"><a href="{{ url_for('reports.index') }}">← Berichte</a> <button type="button" onclick="window.print()">Drucken</button> <button type="button" data-url="{{ pdf_url }}" onclick="window.open(this.dataset.url, '_blank')">PDF</button></div>{% endif %}
+{% block body %}{% endblock %}</body></html>

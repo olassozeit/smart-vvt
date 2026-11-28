@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_wordmark.html" import wordmark %}{% block title %}Anmeldung{% endblock %}
+{% block content %}
+<div class="loginwrap"><div class="loginbox card">
+  <div class="logo"><img src="{{ url_for('auth.logo') }}" alt="{{ setting('org_name') }}"></div>
+  <h1>{{ wordmark() }}</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="u">Loginname</label><input id="u" type="text" name="username" value="{{ username }}" autocomplete="username" autofocus required></div>
+    <div class="field"><label for="p">Passwort</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
+    <button class="btn primary" type="submit">Anmelden</button>
+    <p class="muted small">Anmeldung mit deinem Windows-Loginnamen und -Passwort.</p>
+  </form>
+</div></div>
+{% endblock %}

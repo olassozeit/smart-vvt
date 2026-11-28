@@ -1,0 +1,16 @@
+{% if new %}Neu angelegt{% elif a.deleted_at %}Gelöscht{% else %}Geändert{% endif %}: {{ a.kind_label }} {{ a.number }} – {{ a.title }}
+
+Aktueller Stand
+---------------
+{{ summary }}
+
+Änderungen{% if not new %} seit der letzten Benachrichtigung{% endif %}
+----------
+{% for c in changes -%}
+{{ c.ts.strftime('%d.%m.%Y %H:%M') }}  {{ c.username }}: {{ c.entity }} {{ c.entity_label }} – {{ c.action }}{% if c.field %} · {{ c.field }}: „{{ c.old }}“ → „{{ c.new }}“{% endif %}
+{% else -%}
+(keine Einzeländerungen protokolliert)
+{% endfor %}
+Zum Eintrag: {{ link }}
+
+Diese Mail erhalten die Administration sowie die verantwortlichen und mitverantwortlichen Personen.

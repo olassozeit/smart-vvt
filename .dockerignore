@@ -1,0 +1,8 @@
+data
+backups
+docs
+proxy
+*.md
+.env
+smb-credentials*
+**/__pycache__

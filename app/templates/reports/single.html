@@ -1,0 +1,46 @@
+{% extends "reports/_pdfbase.html" %}
+{% block title %}Einzelbericht {{ main.number }}{% endblock %}
+{% block doctitle %}Einzelbericht {{ main.number }}{% endblock %}
+{% macro lst(items, empty='–') %}{% if items %}{{ items|join(', ') }}{% else %}{{ empty }}{% endif %}{% endmacro %}
+{% block body %}
+<div class="head">
+  <div><div class="muted">{{ org.name }} – Verzeichnis der Verarbeitungstätigkeiten</div>
+    <h1>Einzelbericht {{ main.kind_label }} {{ main.number }}<br>{{ main.title }}</h1></div>
+  <img src="{{ logo }}" alt="">
+</div>
+{% for b in blocks %}
+{% if not loop.first %}<h2>Instanz {{ b.number }}: {{ b.title }}</h2>{% endif %}
+<table class="kv">
+  <tr><th>Nummer</th><td class="num">{{ b.number }}</td></tr>
+  <tr><th>Bezeichnung</th><td>{{ b.title }}</td></tr>
+  {% if b.description %}<tr><th>Beschreibung</th><td>{{ b.description|replace('\n', '<br>'|safe) }}</td></tr>{% endif %}
+  <tr><th>Verantwortliche</th><td>{{ b.contacts|join('<br>'|safe) if b.contacts else '–' }}</td></tr>
+  <tr><th>Datum der Einführung</th><td>{{ b.created }} (zuletzt geändert {{ b.updated }})</td></tr>
+  {% if b.projektende %}<tr><th>Projektende</th><td>{{ b.projektende }}</td></tr>{% endif %}
+  <tr><th>Zwecke der Verarbeitung</th><td>{{ lst(b.zwecke) }}</td></tr>
+  {% if b.rechtsgrundlagen %}<tr><th>Rechtsgrundlagen</th><td>{{ lst(b.rechtsgrundlagen) }}</td></tr>{% endif %}
+  <tr><th>Betroffene Personen</th><td>{{ lst(b.betroffene) }}</td></tr>
+  <tr><th>Betroffene Daten</th><td>{{ lst(b.daten) }}</td></tr>
+  <tr><th>Empfänger:innen/Partner:innen</th><td>{{ lst(b.partners, 'keine') }}</td></tr>
+  <tr><th>Drittlandtransfer</th><td>{{ lst(b.drittland, 'keiner') }}</td></tr>
+  <tr><th>Verfahren (Software)</th><td>{{ b.verfahren or '–' }}</td></tr>
+  <tr><th>Löschfrist</th><td>{{ b.loeschfrist or '–' }}</td></tr>
+  <tr><th>Technische und organisatorische Maßnahmen</th><td>{{ lst(b.toms) }}</td></tr>
+</table>
+{% if b.docs is not none %}
+<h3>Dokumente/Daten ({{ b.number }})</h3>
+{% if b.docs %}
+<table>
+  <thead><tr><th style="width:14%">Nr.</th><th style="width:19%">Bezeichnung</th><th style="width:9%">Art</th><th style="width:21%">Pfad/Link/Standort</th>
+    <th style="width:15%">Datenkategorie</th><th style="width:11%">Erstellt</th><th style="width:11%">Löschdatum</th></tr></thead>
+  <tbody>{% for d in b.docs %}
+  <tr><td class="num">{{ d.number }}</td><td>{{ d.title }}{% if d.wiederkehrend %} (jährliche Prüfung){% endif %}</td><td>{{ d.art.name if d.art else '' }}</td>
+    <td style="word-break:break-all">{{ d.location }}</td><td>{{ d.datenkategorie.name if d.datenkategorie else '' }}</td>
+    <td>{{ d.erstellungsdatum.strftime('%d.%m.%Y') if d.erstellungsdatum else '' }}</td>
+    <td>{% if d.status != 'offen' %}gelöscht {{ d.confirmed_at.strftime('%d.%m.%Y') if d.confirmed_at }}{% else %}{{ d.loeschdatum.strftime('%d.%m.%Y') if d.loeschdatum else (d.loeschhinweis or '–') }}{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<p class="muted">Keine Dokumente/Daten erfasst.</p>{% endif %}
+{% endif %}
+{% endfor %}
+{% endblock %}

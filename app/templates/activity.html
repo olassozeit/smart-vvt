@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% from "_macros.html" import text %}
+{% block title %}{{ a.number }} {{ a.title }}{% endblock %}
+{% block content %}
+{% set url = url_for('api.activity_field', aid=a.id) %}
+<div class="pagehead">
+  <div>
+    <div class="muted small">
+      {{ a.kind_label }}{% if a.parent_id %} der Verarbeitungstätigkeit
+      <a href="{{ url_for('main.activity', aid=a.parent_id) }}">{{ a.parent.number }} {{ a.parent.title }}</a>{% endif %}
+    </div>
+    <h1><span class="badge-num">{{ a.number }}</span> {{ a.title }}</h1>
+    <div class="muted small">
+      Angelegt am {{ a.created_at|d }}{% if a.created_by %} von {{ a.created_by.display_name }}{% endif %} ·
+      zuletzt geändert <span id="updated-at">{{ a.updated_at|d }}</span>
+      {% if not editable %} · <span class="tag grey">nur lesen</span>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('reports.single_pdf', aid=a.id) }}?anzeigen=1" target="_blank">Einzelbericht (PDF)</a>
+    {% if editable %}
+    <form method="post" action="{{ url_for('main.delete_activity', aid=a.id) }}" onsubmit="return confirm('{{ a.kind_label }} {{ a.number }} wirklich löschen?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn danger">Löschen</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if a.parent_id %}
+<div class="flash info small">Felder mit 🔒 gibt die Verarbeitungstätigkeit vor. Bei Listen (Zwecke, Empfänger:innen, TOM …) sind die Einträge der VT
+  fest übernommen; hier kannst du weitere ergänzen.</div>
+{% endif %}
+
+<details class="fold" open>
+  <summary>Stammdaten</summary>
+  <div class="body grid">
+    {{ text('Bezeichnung' if not a.parent_id else 'Instanzbezeichnung', 'title', a.title, url, editable, maxlength=300) }}
+    <div class="field">
+      <label>Verantwortliche Bearbeitung</label>
+      <select {% if editable %}data-save data-kind="select" data-url="{{ url }}" data-field="responsible_id"{% else %}disabled{% endif %}>
+        {% if any_responsible %}
+          {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == a.responsible_id }}>{{ u.display_name }}</option>{% endfor %}
+          {% if a.responsible and a.responsible not in users %}<option value="{{ a.responsible_id }}" selected>{{ a.responsible.display_name }}</option>{% endif %}
+        {% else %}
+          {% if a.responsible %}<option value="{{ a.responsible_id }}" selected>{{ a.responsible.display_name }}</option>{% endif %}
+          {% if a.responsible_id != g.user.id %}<option value="{{ g.user.id }}">{{ g.user.display_name }} (ich)</option>{% endif %}
+        {% endif %}
+      </select>
+      {% if not any_responsible %}<span class="hint">Du kannst nur dich selbst eintragen.</span>{% endif %}
+    </div>
+    {{ text('Projektende', 'projektende', eff('projektende')|iso, url, editable, locked('projektende'), type='date',
+            hint='Nur bei Projektbezug. Wird für Löschfristen „nach Projektende“ benötigt.') }}
+    <div class="field wide">
+      <label>Gemeinsam mit verantwortliche Bearbeitung</label>
+      <div class="checks" {% if editable %}data-save data-kind="multi" data-url="{{ url }}" data-field="co_responsible"{% endif %}>
+        {% for u in users if u.id != a.responsible_id %}
+        <label class="check"><input type="checkbox" value="{{ u.id }}" {{ 'checked' if u in a.co_responsible }} {{ 'disabled' if not editable }}>
+          <span>{{ u.display_name }}</span></label>
+        {% else %}<span class="empty">Keine weiteren Personen angelegt.</span>{% endfor %}
+      </div>
+      <span class="hint">Mitverantwortliche haben dieselben Rechte und erhalten dieselben Mails.</span>
+    </div>
+    {{ text('Beschreibung', 'description', a.description, url, editable, wide=true, kind='textarea',
+            hint='Erscheint im Einzelbericht, nicht in der Liste des Gesamtverzeichnisses.') }}
+  </div>
+</details>
+
+<details class="fold" open>
+  <summary>Zwecke und Rechtsgrundlagen</summary>
+  <div class="body">
+    {% for kind, label in [('zweck', 'Zwecke der Verarbeitung (Art. 30 Abs. 1 S. 2 lit. b DSGVO)'), ('rechtsgrundlage', 'Rechtsgrundlagen (optional)')] %}
+    {% set chosen, inherited = eff_lookups(kind) %}
+    {% set chosen_ids = chosen|map(attribute='id')|list %}
+    <div class="field" style="margin-bottom:1rem">
+      <label>{{ label }}</label>
+      <div class="checks" {% if editable %}data-save data-kind="multi" data-url="{{ url }}" data-field="{{ kind }}"{% endif %}>
+        {% for l in lookups[kind] %}
+        <label class="check{{ ' inherited' if l.id in inherited }}"><input type="checkbox" value="{{ l.id }}" {{ 'checked' if l.id in chosen_ids }} {{ 'disabled' if (not editable or l.id in inherited) }}>
+          <span>{{ l.name }}{% if l.id in inherited %} <span class="tag grey">VT</span>{% endif %}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</details>
+
+<details class="fold" open>
+  <summary>Betroffene Personen und Daten</summary>
+  <div class="body">
+    {% set rows, inh_rows = eff_betroffene %}
+    <div class="label">Betroffene Personen</div>
+    <div style="margin:.4rem 0 1rem">
+      {% for b in rows %}
+        {% if b.id in inh_rows %}
+        <div class="rowline"><span class="tag grey">VT</span><span class="grow">{{ b.label }}</span></div>
+        {% else %}
+        <div class="rowline" data-row id="row-{{ b.id }}">
+          <select style="max-width:280px" {% if editable %}data-save data-kind="select" data-url="{{ url_for('api.betroffene_field', bid=b.id) }}" data-field="kategorie_id"{% else %}disabled{% endif %}>
+            <option value="">– Kategorie –</option>
+            {% for k in lookups.betroffene_kat %}<option value="{{ k.id }}" {{ 'selected' if k.id == b.kategorie_id }}>{{ k.name }}</option>{% endfor %}
+          </select>
+          <input class="grow" type="text" value="{{ b.freitext }}" placeholder="Beschreibung, z. B. „Teilnehmende der Reihe 2027“"
+                 {% if editable %}data-save data-kind="text" data-url="{{ url_for('api.betroffene_field', bid=b.id) }}" data-field="freitext"{% else %}disabled{% endif %}>
+          {% if editable %}<button class="btn-trash" type="button" title="Entfernen" data-delete-url="{{ url_for('api.betroffene_delete', bid=b.id) }}">🗑</button>{% endif %}
+        </div>
+        {% endif %}
+      {% else %}<div class="empty">Noch keine Personengruppen erfasst.</div>{% endfor %}
+      {% if editable %}<button class="btn-plus" type="button" data-add-url="{{ url_for('api.betroffene_add', aid=a.id) }}">＋ Personengruppe hinzufügen</button>{% endif %}
+    </div>
+    <div class="grid">
+      {% set daten, daten_inh = eff_list_text('betroffene_daten') %}
+      {{ text('Betroffene Daten (durch Komma getrennt)', 'betroffene_daten', a.betroffene_daten, url, editable, wide=true,
+              hint=('Von der VT übernommen: ' ~ daten_inh|join(', ')) if daten_inh else 'z. B. Name, Anschrift, E-Mail, Telefonnummer') }}
+      <div class="field wide check-host">
+        {% set art9_locked = locked('art9') %}
+        <label class="check" style="color:var(--text);font-size:.95rem;font-weight:400">
+          <input type="checkbox" id="art9-cb" {{ 'checked' if eff('art9') }} data-toggle-target="art9-box"
+            {% if editable and not art9_locked %}data-save data-kind="checkbox" data-url="{{ url }}" data-field="art9"{% else %}disabled{% endif %}>
+          <span>Art. 9 „Verarbeitung besonderer Kategorien personenbezogener Daten“
+            <span class="desc">z. B. Gesundheit, Religion, politische Meinung, Gewerkschaftszugehörigkeit</span>
+            {% if art9_locked %}<span class="lockhint">🔒 von der Verarbeitungstätigkeit vorgegeben</span>{% endif %}</span>
+        </label>
+      </div>
+      <div class="field w150" id="art9-box" {{ 'hidden' if not eff('art9') }}>
+        <label>Ausnahmegrund nach Art. 9 (Pflichtangabe)</label>
+        <select {% if editable and not locked('art9_grund_id') %}data-save data-kind="select" data-url="{{ url }}" data-field="art9_grund_id"{% else %}disabled{% endif %}>
+          <option value="">– bitte wählen –</option>
+          {% for k in lookups.art9 %}<option value="{{ k.id }}" {{ 'selected' if eff_art9_grund and k.id == eff_art9_grund.id }}>{{ k.name }}</option>{% endfor %}
+        </select>
+        {% if eff('art9') and not eff_art9_grund %}<span class="hint" style="color:var(--danger)">Bitte einen Ausnahmegrund auswählen.</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</details>
+
+<details class="fold" open>
+  <summary>Empfänger:innen/Partner:innen und Drittland</summary>
+  <div class="body">
+    {% set chosen_p, inh_p = eff_partners %}
+    {% set chosen_pids = chosen_p|map(attribute='id')|list %}
+    <div class="field" style="margin-bottom:1rem">
+      <label>Empfänger:innen/Partner:innen</label>
+      <div {% if editable %}data-save data-kind="multi" data-url="{{ url }}" data-field="partners"{% endif %}>
+        {% for cat, items in partners|groupby('category_id', default=0) %}
+          <div class="muted small" style="margin:.4rem 0 .1rem;font-weight:600">{{ items[0].category.name if items[0].category else 'ohne Kategorie' }}</div>
+          <div class="checks">
+          {% for p in items %}
+          <label class="check{{ ' inherited' if p.id in inh_p }}"><input type="checkbox" value="{{ p.id }}" {{ 'checked' if p.id in chosen_pids }} {{ 'disabled' if (not editable or p.id in inh_p) }}>
+            <span>{{ p.name }}{% if p.id in inh_p %} <span class="tag grey">VT</span>{% endif %}</span></label>
+          {% endfor %}
+          </div>
+        {% else %}<div class="empty">Noch keine Empfänger:innen angelegt.</div>{% endfor %}
+      </div>
+      <span class="hint">Neue Empfänger:innen legst du unter <a href="{{ url_for('main.partners') }}" target="_blank">Empfänger:innen</a> an und lädst dann diese Seite neu.</span>
+    </div>
+    <div class="grid">
+      {% set dl, dl_inh = eff_list_text('drittland') %}
+      {{ text('Drittlandtransfers (durch Komma getrennt)', 'drittland', a.drittland, url, editable, wide=true,
+              hint=('Von der VT übernommen: ' ~ dl_inh|join(', ')) if dl_inh else 'Leer lassen, wenn keine Übermittlung in Drittländer erfolgt.') }}
+    </div>
+  </div>
+</details>
+
+<details class="fold" open>
+  <summary>Verfahren und Löschfrist</summary>
+  <div class="body grid">
+    <p class="muted small wide" style="margin:0;grid-column:1/-1">Pro VT/Instanz kann nur ein Verfahren angegeben werden, weil sich hieraus eindeutige Löschfristen ableiten lassen müssen.
+      Lege mehrere Verfahren zu einer VT an, indem du der VT mehrere Instanzen zuweist und dort die Angaben hinterlegst.</p>
+    {{ text('Verfahren (Software)', 'verfahren', eff('verfahren'), url, editable, locked('verfahren'), placeholder='z. B. Warenwirtschaft, Nextcloud') }}
+    <div class="field w150">
+      <label>Datenkategorie</label>
+      {% set kat_locked = locked('datenkategorie_id') %}
+      <select {% if editable and not kat_locked %}data-save data-kind="select" data-url="{{ url }}" data-field="datenkategorie_id"{% else %}disabled{% endif %}>
+        <option value="">– keine –</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}" {{ 'selected' if eff_kat and c.id == eff_kat.id }} {{ 'disabled' if c.needs_projektende and not eff_pe and not (eff_kat and c.id == eff_kat.id) }}>{{ c.name }}{{ ' (benötigt Projektende)' if c.needs_projektende and not eff_pe }}</option>
+        {% endfor %}
+      </select>
+      {% if kat_locked %}<span class="lockhint">🔒 von der Verarbeitungstätigkeit vorgegeben</span>{% endif %}
+      <span class="hint">Löschfrist: <strong id="frist-label">{{ eff_kat.label if eff_kat else '–' }}</strong></span>
+    </div>
+  </div>
+</details>
+
+<details class="fold">
+  <summary>Technische und organisatorische Maßnahmen {% set ct, ci = eff_lookups('tom') %}<span class="count">{{ ct|length }} ausgewählt</span></summary>
+  <div class="body">
+    <p class="muted small" style="margin-top:0">Technische und organisatorische Maßnahmen (TOM) nach Art. 32 DSGVO sind konkrete Schutzvorkehrungen, um Personendaten vor Verlust, unbefugtem Zugriff oder Manipulation zu schützen.</p>
+    {% set chosen, inherited = eff_lookups('tom') %}
+    {% set chosen_ids = chosen|map(attribute='id')|list %}
+    <div class="checks" {% if editable %}data-save data-kind="multi" data-url="{{ url }}" data-field="tom"{% endif %}>
+      {% for l in lookups.tom|sort(attribute='name') %}
+      <label class="check{{ ' inherited' if l.id in inherited }}"><input type="checkbox" value="{{ l.id }}" {{ 'checked' if l.id in chosen_ids }} {{ 'disabled' if (not editable or l.id in inherited) }}>
+        <span>{{ l.name }}{% if l.id in inherited %} <span class="tag grey">VT</span>{% endif %}{% if l.description %}<span class="desc">{{ l.description }}</span>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+</details>
+
+<details class="fold" open id="dokumente">
+  <summary>Dokumente/Daten <span class="count">{{ docs|length if show_contents else '' }}</span></summary>
+  <div class="body">
+    {% if not show_contents %}
+      <div class="empty">Die Dokumente dieser {{ a.kind_label }} sind für dich nicht sichtbar.</div>
+    {% else %}
+      <p class="muted small" style="margin-top:0">Hier benennst du die konkreten Dateien, Anwendungen oder Papierablagen. SMART-VVT erinnert am Löschdatum
+        die Verantwortlichen per Mail; mit dem Haken „gelöscht“ wird die Löschung bestätigt.</p>
+      {% for d in docs %}{% include "_docrow.html" %}{% else %}<div class="empty">Noch keine Dokumente/Daten erfasst.</div>{% endfor %}
+      {% if editable %}<button class="btn-plus" type="button" data-add-url="{{ url_for('api.document_add', aid=a.id) }}" data-anchor="doc-">＋ Dokument/Daten hinzufügen</button>{% endif %}
+    {% endif %}
+  </div>
+</details>
+
+{% if not a.parent_id %}
+<details class="fold" open>
+  <summary>Instanzen <span class="count">{{ instances|length }}</span></summary>
+  <div class="body">
+    {% if instances %}
+    <table class="list">
+      <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Verantwortlich</th><th>Projektende</th><th>Dokumente</th></tr></thead>
+      <tbody>
+      {% for i in instances %}
+        <tr><td class="num"><a href="{{ url_for('main.activity', aid=i.id) }}">{{ i.number }}</a></td>
+          <td><a href="{{ url_for('main.activity', aid=i.id) }}">{{ i.title }}</a></td>
+          <td>{{ i.responsible.display_name if i.responsible }}</td>
+          <td>{{ (i.projektende or a.projektende)|d }}</td>
+          <td>{{ i.live_documents|length }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">Noch keine Instanzen.</div>{% endif %}
+    <form method="post" action="{{ url_for('main.create_instance', aid=a.id) }}" class="inline" style="margin-top:.8rem;max-width:620px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="text" name="title" placeholder="Bezeichnung der neuen Instanz, z. B. „Veranstaltungsreihe Herbst 2027“" required>
+      <button class="btn primary">Instanz anlegen</button>
+    </form>
+  </div>
+</details>
+{% endif %}
+
+<dialog id="browser">
+  <div class="dhead"><button class="btn small" type="button" data-up>⬆ Ebene höher</button><span class="path"></span></div>
+  <div class="dbody"></div>
+  <div class="dfoot"><button class="btn" type="button" data-close-dialog>Abbrechen</button><button class="btn primary" type="button" data-choose-dir>Diesen Ordner wählen</button></div>
+</dialog>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}Löschung bestätigen{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:0 auto" data-doc="{{ d.id }}">
+  <div class="muted small">Löschung bestätigen</div>
+  <h1><span class="badge-num">{{ d.number }}</span> {{ d.title }}</h1>
+  <table class="list" style="margin:1rem 0">
+    <tr><th style="width:34%">Löschdatum</th><td><strong data-doc-date>{{ d.loeschdatum|d or '–' }}</strong>
+      {% if d.wiederkehrend %}<span class="tag">jährliche Prüfung</span>{% endif %}
+      <span class="tag warn" data-doc-hint {{ 'hidden' if not d.loeschhinweis }}>{{ d.loeschhinweis }}</span></td></tr>
+    <tr><th>Pfad/Link/Standort</th><td class="mono">{{ d.location or '–' }}</td></tr>
+    <tr><th>Art</th><td>{{ d.art.name if d.art else '–' }}</td></tr>
+    <tr><th>Datenkategorie</th><td>{{ d.datenkategorie.name if d.datenkategorie else '–' }}{% if d.datenkategorie %} ({{ d.datenkategorie.label }}){% endif %}</td></tr>
+    <tr><th>Erstellungsdatum</th><td>{{ d.erstellungsdatum|d }}</td></tr>
+    {% if d.ablauf %}<tr><th>Ablauf</th><td>{{ d.ablauf|d }}</td></tr>{% endif %}
+    <tr><th>Verarbeitungstätigkeit</th><td><a href="{{ url_for('main.activity', aid=d.vt.id) }}">{{ d.vt.number }} {{ d.vt.title }}</a></td></tr>
+    {% if d.instance %}<tr><th>Instanz</th><td><a href="{{ url_for('main.activity', aid=d.instance.id) }}">{{ d.instance.number }} {{ d.instance.title }}</a></td></tr>{% endif %}
+    {% if last %}<tr><th>Letzte Bestätigung</th><td>{{ last.confirmed_at|d }} von {{ last.username }}{% if last.file_check %} – {{ last.file_check }}{% endif %}</td></tr>{% endif %}
+  </table>
+  {% if d.status != 'offen' %}
+    <div class="flash ok">Die Löschung wurde am {{ d.confirmed_at|d }}{% if d.confirmed_by %} von {{ d.confirmed_by.display_name }}{% endif %} bestätigt.</div>
+  {% elif editable %}
+    <p>Bitte lösche die oben genannten Daten bzw. vernichte die Papierunterlagen und bestätige anschließend hier:</p>
+    <label class="confirmbox big"><input type="checkbox" data-confirm-doc="{{ d.id }}"> Löschung durchgeführt</label>
+    <div class="st" data-confirm-msg style="margin-top:.6rem"></div>
+  {% else %}
+    <div class="flash info">Du kannst diese Löschung ansehen, aber nicht bestätigen.</div>
+  {% endif %}
+  <p class="small" style="margin-top:1.2rem"><a href="{{ url_for('main.deletion_list') }}">← zur Löschliste</a></p>
+</div>
+{% endblock %}

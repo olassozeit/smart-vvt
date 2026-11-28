@@ -1,0 +1,15 @@
+Hallo,
+
+die folgenden Löschungen sind seit mindestens {{ esc }} Tagen fällig und wurden noch nicht bestätigt:
+
+{% for d in docs -%}
+{{ d.number }} – {{ d.title }}
+  Löschdatum:      {{ d.loeschdatum.strftime('%d.%m.%Y') }}
+  Verantwortlich:  {{ responsible(d) }}
+  Standort:        {{ d.location or '–' }}
+  Link:            {{ base }}/loeschung/{{ d.id }}
+
+{% endfor -%}
+Diese Erinnerung wird wöchentlich wiederholt, bis die Löschungen bestätigt sind.
+
+SMART-VVT

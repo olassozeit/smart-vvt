@@ -1,0 +1,50 @@
+{% extends "reports/_pdfbase.html" %}
+{% block title %}Verzeichnis der Verarbeitungstätigkeiten{% endblock %}
+{% block doctitle %}Verzeichnis der Verarbeitungstätigkeiten{% endblock %}
+{% block pagesize %}A4 landscape{% endblock %}
+{% macro lst(items, empty='–') %}{% if items %}<ul class="b">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>{% else %}{{ empty }}{% endif %}{% endmacro %}
+{% block body %}
+<div class="head">
+  <div>
+    <h1>Verzeichnis der Verarbeitungstätigkeiten</h1>
+    <div class="resp">
+      <div>{{ org.name }}</div><div>{% if org.phone %}Tel. {{ org.phone }}{% endif %}</div><div>{% if org.register %}Register: {{ org.register }}{% endif %}</div>
+      <div>{{ org.street }}</div><div>{% if org.email %}E-Mail: {{ org.email }}{% endif %}</div><div>{% if org.dsb %}Datenschutzbeauftragte:r: {{ org.dsb }}{% endif %}</div>
+      <div>{{ org.city }}</div><div>{% if org.web %}Web: {{ org.web }}{% endif %}</div><div></div>
+    </div>
+  </div>
+  <img src="{{ logo }}" alt="">
+</div>
+<table>
+  <thead><tr>
+    <th style="width:12%">Verarbeitungs&shy;tätigkeit</th>
+    <th style="width:12%">Verantwortliche</th>
+    <th style="width:6%">Ein-<br>führung</th>
+    <th style="width:10%">Zwecke der Verarbeitung</th>
+    <th style="width:10%">Kategorie betroffene Personen</th>
+    <th style="width:12%">Kategorie von personenbez. Daten</th>
+    <th style="width:10%">Kategorie von Empfängern</th>
+    <th style="width:6%">Dritt&shy;lands&shy;transfer</th>
+    <th style="width:9%">Löschfristen</th>
+    <th style="width:13%">Technische/ organisatorische Maßnahmen</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="{{ 'inst' if r.a.parent_id }}">
+    <td><span class="num">{{ r.number }}</span><br><strong>{{ r.title }}</strong>{% if r.a.parent_id %}<br><span class="muted">Instanz</span>{% endif %}
+      {% if r.verfahren %}<br><span class="muted">Verfahren: {{ r.verfahren }}</span>{% endif %}
+      {% if r.projektende %}<br><span class="muted">Projektende: {{ r.projektende }}</span>{% endif %}</td>
+    <td class="contact">{% for c in r.contact_lines %}<div{% if not loop.first %} style="margin-top:1.2mm"{% endif %}>{{ c|join('<br>'|safe) }}</div>{% else %}–{% endfor %}</td>
+    <td style="white-space:nowrap">{{ r.created_short }}</td>
+    <td class="l">{{ lst(r.zwecke) }}{% if r.rechtsgrundlagen %}<div class="muted" style="margin-top:1mm">{{ r.rechtsgrundlagen|join('; ') }}</div>{% endif %}</td>
+    <td class="l">{{ lst(r.betroffene) }}</td>
+    <td class="l">{{ lst(r.daten) }}</td>
+    <td class="l">{{ lst(r.partners, 'keine') }}</td>
+    <td>{{ r.drittland|join(', ') if r.drittland else 'keiner' }}</td>
+    <td>{{ r.loeschfrist or '–' }}</td>
+    <td class="l">{{ lst(r.toms) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="10" class="muted">Noch keine Verarbeitungstätigkeiten erfasst.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

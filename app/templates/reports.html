@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% block title %}Berichte{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Berichte und Exporte</h1></div></div>
+<div class="grid two">
+  <div class="card">
+    <h2 style="margin-top:0">Verzeichnis der Verarbeitungstätigkeiten</h2>
+    <p class="muted">Gesamtverzeichnis nach Art. 30 DSGVO mit allen VTs und eingerückten Instanzen. Die CSV-Datei enthält zusätzlich die Beschreibungen.</p>
+    {% if full %}
+    <a class="btn primary" href="{{ url_for('reports.directory_pdf') }}?anzeigen=1" target="_blank">PDF</a>
+    <a class="btn" href="{{ url_for('reports.directory_html') }}" target="_blank">HTML</a>
+    <a class="btn" href="{{ url_for('reports.directory_csv') }}">CSV</a>
+    {% else %}<p class="flash info">Für das Gesamtverzeichnis fehlt dir die Leseberechtigung für alle Einträge.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Einzelbericht</h2>
+    <p class="muted">Eine Verarbeitungstätigkeit mit Beschreibung, allen Instanzen und Dokumenten.</p>
+    <form class="inline" onsubmit="window.open('/berichte/vt/' + this.vt.value + '.pdf?anzeigen=1'); return false;">
+      <select name="vt">{% for v in vts %}<option value="{{ v.id }}">{{ v.number }} {{ v.title }}</option>{% endfor %}</select>
+      <button class="btn primary" {{ 'disabled' if not vts }}>PDF öffnen</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Dokumente/Daten</h2>
+    <p class="muted">Alle Dokumente/Daten mit Löschdatum, Standort, VT und Instanz – nächste Löschungen oben.</p>
+    <div class="label" style="margin-bottom:.3rem">Offene Löschungen</div>
+    <a class="btn primary" href="{{ url_for('reports.documents_pdf') }}?anzeigen=1" target="_blank">PDF</a>
+    <a class="btn" href="{{ url_for('reports.documents_html') }}" target="_blank">HTML</a>
+    <a class="btn" href="{{ url_for('reports.documents_csv') }}">CSV</a>
+    <div class="label" style="margin:.8rem 0 .3rem">Alle, inkl. gelöschte</div>
+    <a class="btn" href="{{ url_for('reports.documents_pdf', alle=1) }}&anzeigen=1" target="_blank">PDF</a>
+    <a class="btn" href="{{ url_for('reports.documents_html', alle=1) }}" target="_blank">HTML</a>
+    <a class="btn" href="{{ url_for('reports.documents_csv', alle=1) }}">CSV</a>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Technische und organisatorische Maßnahmen</h2>
+    <p class="muted">Alle TOM alphabetisch mit Beschreibung (und Link, sofern vorhanden).</p>
+    <a class="btn primary" href="{{ url_for('reports.tom_pdf') }}?anzeigen=1" target="_blank">PDF</a>
+    <a class="btn" href="{{ url_for('reports.tom_html') }}" target="_blank">HTML</a>
+    <a class="btn" href="{{ url_for('reports.tom_csv') }}">CSV</a>
+  </div>
+</div>
+<p class="muted small">Trennzeichen und Kodierung der CSV-Dateien legt die Administration unter Einstellungen → CSV-Exporte fest.</p>
+{% endblock %}

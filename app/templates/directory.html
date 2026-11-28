@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block title %}Verzeichnis{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Verzeichnis der Verarbeitungstätigkeiten</h1><div class="muted">Verarbeitungstätigkeiten (VT) und Instanzen. Instanzen sind Verarbeitungstätigkeiten, die in einem konkreten Projekt, einer Veranstaltungsreihe oder einem einzelnen Verfahren die Vorgaben ihrer VT übernehmen und ergänzen.</div></div>
+  <div class="actions">
+    <form method="get" class="inline"><input type="search" name="q" value="{{ q }}" placeholder="Suchen (Nummer oder Bezeichnung)"></form>
+  </div>
+</div>
+{% if can_create_vt %}
+<form method="post" action="{{ url_for('main.create_vt') }}" class="card inline" style="margin-bottom:1rem">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="text" name="title" placeholder="Bezeichnung der neuen Verarbeitungstätigkeit, z. B. „Veranstaltungen und Teilnehmendenverwaltung“" required>
+  <button class="btn primary">＋ VT anlegen</button>
+</form>
+{% endif %}
+{% for vt, insts in rows %}
+<details class="fold" {{ 'open' if q or insts|length <= 6 }}>
+  <summary>
+    <span class="badge-num">{{ vt.number }}</span>
+    <a href="{{ url_for('main.activity', aid=vt.id) }}" onclick="event.stopPropagation()">{{ vt.title }}</a>
+    <span class="count">{{ insts|length }} Instanz{{ 'en' if insts|length != 1 }} · {{ vt.responsible.display_name if vt.responsible }}</span>
+  </summary>
+  <div class="body">
+    {% if insts %}
+    <ul class="instlist">
+      {% for i in insts %}<li><span class="num">{{ i.number }}</span><a href="{{ url_for('main.activity', aid=i.id) }}">{{ i.title }}</a>
+        <span class="muted small">{{ i.responsible.display_name if i.responsible }}{% if i.projektende or vt.projektende %} · Projektende {{ (i.projektende or vt.projektende)|d }}{% endif %}</span></li>{% endfor %}
+    </ul>
+    {% else %}<div class="empty">Keine Instanzen.</div>{% endif %}
+    <form method="post" action="{{ url_for('main.create_instance', aid=vt.id) }}" class="inline" style="margin-top:.7rem;max-width:620px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="text" name="title" placeholder="Neue Instanz" required>
+      <button class="btn small">＋ Instanz anlegen</button>
+    </form>
+  </div>
+</details>
+{% else %}
+<div class="card empty">{{ 'Keine Treffer.' if q else 'Noch keine Verarbeitungstätigkeiten angelegt.' }}</div>
+{% endfor %}
+{% endblock %}

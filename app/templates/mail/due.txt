@@ -1,0 +1,18 @@
+Hallo,
+
+für {{ 'das folgende Dokument' if docs|length == 1 else 'die folgenden Dokumente/Daten' }} ist das Löschdatum erreicht.
+Bitte lösche die Daten bzw. vernichte die Unterlagen und bestätige die Löschung
+mit einem Klick über den jeweiligen Link.
+
+{% for d in docs -%}
+{{ d.number }} – {{ d.title }}
+  Löschdatum:  {{ d.loeschdatum.strftime('%d.%m.%Y') }}{% if d.wiederkehrend %} (jährliche Prüfung){% endif %}
+  Standort:    {{ d.location or '–' }}
+  Gehört zu:   {{ d.activity.number }} {{ d.activity.title }}
+  Bestätigen:  {{ base }}/loeschung/{{ d.id }}
+
+{% endfor -%}
+Ohne Bestätigung wird nach {{ esc }} Tagen an die Administration eskaliert.
+
+Viele Grüße
+SMART-VVT

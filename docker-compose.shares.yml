@@ -1,0 +1,35 @@
+# Netzwerkfreigaben für den Ordnerbrowser und das Eintragen des Löschdatums in Office-Dateien.
+# Welche Dateien SMART-VVT ändern darf, bestimmen die Rechte des Kontos SMB_USER auf dem Server.
+# Soll SMART-VVT nie schreiben: unten "rw" durch "ro" ersetzen.
+# Aktivieren: in der Datei .env die Zeile COMPOSE_FILE=docker-compose.yml:docker-compose.shares.yml eintragen
+# Voraussetzung auf dem Host: sudo apt install cifs-utils
+# Zugangsdaten: SMB_USER, SMB_PASSWORD und SMB_DOMAIN in der Datei .env (chmod 600).
+# Hinweis: Docker bindet CIFS ohne mount.cifs ein und kann deshalb keine credentials-Datei lesen.
+
+x-shares: &shares
+  volumes:
+    - ./data:/data
+    - ./backups:/backups
+    - share_f:/shares/f
+    # - share_g:/shares/g
+
+services:
+  smartvvt:
+    <<: *shares
+  smartvvt-worker:
+    <<: *shares
+
+volumes:
+  # Freigabe, die die Mitarbeitenden als Laufwerk F:\ kennen – //SERVER/FREIGABE anpassen!
+  share_f:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: "//192.168.1.10/DATEN"
+      o: "addr=192.168.1.10,username=${SMB_USER},password=${SMB_PASSWORD},domain=${SMB_DOMAIN},rw,vers=3.0,uid=1000,gid=1000,file_mode=0660,dir_mode=0770,iocharset=utf8,noserverino"
+  # share_g:
+  #   driver: local
+  #   driver_opts:
+  #     type: cifs
+  #     device: "//192.168.1.10/ANDERE-FREIGABE"
+  #     o: "addr=192.168.1.10,username=${SMB_USER},password=${SMB_PASSWORD},domain=${SMB_DOMAIN},rw,vers=3.0,uid=1000,gid=1000,file_mode=0660,dir_mode=0770,iocharset=utf8,noserverino"

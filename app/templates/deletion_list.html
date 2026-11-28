@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block title %}Löschliste{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Löschliste</h1><div class="muted">Offene Löschtermine, die nächsten zuerst.</div></div>
+  <div class="actions">
+    <a class="btn {{ 'primary' if only_mine }}" href="{{ url_for('main.deletion_list') }}">Meine</a>
+    <a class="btn {{ 'primary' if not only_mine }}" href="{{ url_for('main.deletion_list', alle=1) }}">Alle sichtbaren</a>
+    <a class="btn" href="{{ url_for('reports.documents_csv') }}">CSV-Export</a>
+  </div>
+</div>
+<div class="card">
+{% if docs %}
+<div class="tablewrap"><table class="list" style="table-layout:fixed">
+  <colgroup><col style="width:10%"><col style="width:11%"><col style="width:15%"><col style="width:21%"><col style="width:18%"><col style="width:12%"><col style="width:13%"></colgroup>
+  <thead><tr><th>Löschdatum</th><th>Nr.</th><th>Bezeichnung</th><th>Pfad/Link/Standort</th><th>VT/Instanz</th><th>Verantwortlich</th><th>Bestätigen</th></tr></thead>
+  <tbody>
+  {% for d in docs %}
+  <tr data-doc="{{ d.id }}" class="{{ 'overdue' if d.loeschdatum and d.loeschdatum <= today }}">
+    <td><span class="nowrap" data-doc-date>{{ d.loeschdatum|d or '–' }}</span><br>
+      <span class="tag warn" data-doc-hint {{ 'hidden' if not d.loeschhinweis }}>{{ d.loeschhinweis }}</span></td>
+    <td class="num">{{ d.number }}</td>
+    <td style="overflow-wrap:break-word">{{ d.title }}</td>
+    <td class="small" style="overflow-wrap:anywhere">{{ d.location }}</td>
+    <td class="small" style="overflow-wrap:break-word"><a href="{{ url_for('main.activity', aid=d.activity_id) }}#doc-{{ d.id }}">{{ d.activity.number }} {{ d.activity.title }}</a></td>
+    <td class="small" style="overflow-wrap:break-word">{{ d.activity.responsible.display_name if d.activity.responsible }}</td>
+    <td>{% if can_edit(d) and d.loeschdatum %}<label class="confirmbox"><input type="checkbox" data-confirm-doc="{{ d.id }}"> gelöscht</label>
+      <div class="st" data-confirm-msg></div>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div>
+{% else %}<div class="empty">Keine offenen Löschtermine.</div>{% endif %}
+</div>
+{% if recent %}
+<details class="fold"><summary>Zuletzt bestätigte Löschungen</summary><div class="body">
+<table class="list"><thead><tr><th>Bestätigt am</th><th>Dokument</th><th>Löschdatum</th><th>von</th><th>Prüfung</th></tr></thead><tbody>
+{% for c in recent if c.document %}
+<tr><td>{{ c.confirmed_at|d }}</td><td><a href="{{ url_for('main.activity', aid=c.document.activity_id) }}#doc-{{ c.document_id }}"><span class="num">{{ c.document.number }}</span> {{ c.document.title }}</a></td><td>{{ c.loeschdatum|d }}</td><td>{{ c.username }}</td><td class="small">{{ c.file_check }}</td></tr>
+{% endfor %}</tbody></table></div></details>
+{% endif %}
+{% endblock %}

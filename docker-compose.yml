@@ -1,0 +1,36 @@
+# SMART-VVT – Webanwendung und Hintergrunddienst
+# Start:  docker compose up -d --build
+name: smartvvt
+
+x-smartvvt: &smartvvt
+  image: smartvvt:1.3.0
+  restart: unless-stopped
+  user: "1000:1000"
+  environment:
+    TZ: Europe/Berlin
+    SMARTVVT_COOKIE_SECURE: "1"   # nur über HTTPS (Caddy) anmelden
+  volumes:
+    - ./data:/data            # Datenbank, Schlüssel, Logo
+    - ./backups:/backups      # verschlüsselte Sicherungen (auch vom Host aus erreichbar)
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "3" }
+
+services:
+  smartvvt:
+    <<: *smartvvt
+    build: .                  # nur dieser Dienst baut das Image
+    networks: [proxy]
+
+  smartvvt-worker:
+    <<: *smartvvt
+    command: ["python", "-m", "app.worker"]
+    pull_policy: never        # nutzt das oben gebaute Image, nichts aus dem Internet laden
+    healthcheck: { disable: true }
+    depends_on:
+      smartvvt: { condition: service_healthy }
+    networks: [proxy]
+
+networks:
+  proxy:
+    external: true            # wird von der Caddy-Compose-Datei (../proxy) angelegt

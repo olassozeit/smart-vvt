@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block title %}Start{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Guten Tag, {{ g.user.first_name or g.user.display_name }}</h1>
+<div class="muted">Deine Löschtermine und Verarbeitungstätigkeiten im Überblick.</div></div>
+<div class="actions"><a class="btn" href="{{ url_for('main.directory') }}">Zum Verzeichnis</a></div></div>
+
+{% for w in warnings %}<div class="flash warn">{{ w }}</div>{% endfor %}
+
+<div class="kpis">
+  <div class="kpi {{ 'red' if due }}"><div class="v">{{ due|length }}</div><div class="l">fällige Löschungen (meine)</div></div>
+  <div class="kpi"><div class="v">{{ upcoming|length }}</div><div class="l">in den nächsten 90 Tagen</div></div>
+  <div class="kpi"><div class="v">{{ my_acts|length }}</div><div class="l">VTs/Instanzen mit meiner Zuständigkeit</div></div>
+  {% if g.user.role in ('admin','verwaltung') %}<div class="kpi {{ 'red' if overdue_all }}"><div class="v">{{ overdue_all|length }}</div><div class="l">eskalierte Löschungen (alle)</div></div>{% endif %}
+</div>
+
+{% macro doctable(docs) %}
+<div class="tablewrap"><table class="list">
+  <thead><tr><th>Löschdatum</th><th>Nr.</th><th>Bezeichnung</th><th>Standort</th><th>VT/Instanz</th><th></th></tr></thead>
+  <tbody>
+  {% for d in docs %}
+  <tr class="{{ 'overdue' if d.loeschdatum and d.loeschdatum <= today }}">
+    <td class="nowrap">{{ d.loeschdatum|d }}</td>
+    <td class="num">{{ d.number }}</td>
+    <td>{{ d.title }}{% if d.wiederkehrend %} <span class="tag">jährlich</span>{% endif %}</td>
+    <td class="small">{{ d.location }}</td>
+    <td class="small"><a href="{{ url_for('main.activity', aid=d.activity_id) }}#doc-{{ d.id }}">{{ d.activity.number }} {{ d.activity.title }}</a></td>
+    <td><a class="btn small" href="{{ url_for('main.confirm_page', did=d.id) }}">Bestätigen</a></td>
+  </tr>
+  {% endfor %}
+  </tbody></table></div>
+{% endmacro %}
+
+<details class="fold" open><summary>Fällige Löschungen <span class="count">{{ due|length }}</span></summary>
+  <div class="body">{% if due %}{{ doctable(due) }}{% else %}<div class="empty">Keine fälligen Löschungen. 🎉</div>{% endif %}</div></details>
+
+{% if overdue_all %}
+<details class="fold" open><summary>Eskalierte Löschungen (alle Verantwortlichen) <span class="count">{{ overdue_all|length }}</span></summary>
+  <div class="body">{{ doctable(overdue_all) }}</div></details>
+{% endif %}
+
+<details class="fold" open><summary>Anstehende Löschungen (90 Tage) <span class="count">{{ upcoming|length }}</span></summary>
+  <div class="body">{% if upcoming %}{{ doctable(upcoming) }}{% else %}<div class="empty">Keine Löschungen in den nächsten 90 Tagen.</div>{% endif %}</div></details>
+
+<details class="fold" open><summary>Meine Verarbeitungstätigkeiten und Instanzen <span class="count">{{ my_acts|length }}</span></summary>
+  <div class="body">
+  {% if my_acts %}<table class="list"><tbody>
+    {% for a in my_acts %}<tr><td class="num">{{ a.number }}</td><td><a href="{{ url_for('main.activity', aid=a.id) }}">{{ a.title }}</a></td>
+      <td class="small muted">{{ a.kind_label }}</td><td class="small muted">{{ 'verantwortlich' if a.responsible_id == g.user.id else 'mitverantwortlich' }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<div class="empty">Du bist noch nirgends eingetragen.</div>{% endif %}
+  </div></details>
+{% endblock %}

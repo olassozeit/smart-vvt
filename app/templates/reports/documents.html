@@ -1,0 +1,33 @@
+{% extends "reports/_pdfbase.html" %}
+{% block title %}Dokumente/Daten{% endblock %}
+{% block doctitle %}Dokumente/Daten{% endblock %}
+{% block pagesize %}A4 landscape{% endblock %}
+{% block body %}
+<div class="head">
+  <div><div class="muted">{{ org.name }}</div>
+    <h1>Dokumente/Daten {{ '(alle, inkl. gelöschte)' if include_closed else '(offene Löschungen)' }}</h1>
+    <div class="muted">{{ docs|length }} Einträge, nächste Löschungen zuerst</div></div>
+  <img src="{{ logo }}" alt="">
+</div>
+<table>
+  <thead><tr>
+    <th style="width:8%">Löschdatum</th><th style="width:10%">Nr.</th><th style="width:14%">Bezeichnung</th><th style="width:6%">Art</th>
+    <th style="width:16%">Pfad/Link/Standort</th><th style="width:12%">Datenkategorie</th><th style="width:7%">Erstellt</th>
+    <th style="width:7%">Ablauf</th><th style="width:11%">VT / Instanz</th><th style="width:9%">Verantwortliche</th>
+  </tr></thead>
+  <tbody>{% for d in docs %}
+  <tr>
+    <td style="white-space:nowrap">{% if d.status != 'offen' %}gelöscht<br>{{ d.confirmed_at.strftime('%d.%m.%Y') if d.confirmed_at }}{% else %}<strong>{{ d.loeschdatum.strftime('%d.%m.%Y') if d.loeschdatum else '–' }}</strong>{% if d.loeschhinweis %}<br><span class="muted" style="white-space:normal">{{ d.loeschhinweis }}</span>{% endif %}{% endif %}</td>
+    <td class="num">{{ d.number }}</td>
+    <td>{{ d.title }}</td>
+    <td>{{ d.art.name if d.art else '' }}</td>
+    <td style="word-break:break-all">{{ d.location }}</td>
+    <td>{{ d.datenkategorie.name if d.datenkategorie else '' }}{% if d.datenkategorie %}<br><span class="muted">{{ d.datenkategorie.label }}</span>{% endif %}</td>
+    <td style="white-space:nowrap">{{ d.erstellungsdatum.strftime('%d.%m.%y') if d.erstellungsdatum }}</td>
+    <td style="white-space:nowrap">{{ d.ablauf.strftime('%d.%m.%y') if d.ablauf }}</td>
+    <td><span class="num">{{ d.activity.number }}</span><br>{{ d.activity.title }}</td>
+    <td>{{ resp[d.id] }}</td>
+  </tr>
+  {% else %}<tr><td colspan="10" class="muted">Keine Einträge.</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

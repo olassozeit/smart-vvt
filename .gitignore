@@ -1,0 +1,19 @@
+# Laufende Daten und Geheimnisse – nie ins Repository
+.env
+data/
+backups/
+smb-credentials*
+*.crt
+*.tgz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor/System
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

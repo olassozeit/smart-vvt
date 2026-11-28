@@ -1,0 +1,14 @@
+{% extends "reports/_pdfbase.html" %}
+{% block title %}Technische und organisatorische Maßnahmen{% endblock %}
+{% block doctitle %}Technische und organisatorische Maßnahmen{% endblock %}
+{% block body %}
+<div class="head">
+  <div><div class="muted">{{ org.name }}</div><h1>Technische und organisatorische Maßnahmen</h1>
+  <p style="max-width:130mm">Technische und organisatorische Maßnahmen (TOM) nach Art. 32 DSGVO sind konkrete Schutzvorkehrungen, um Personendaten vor Verlust, unbefugtem Zugriff oder Manipulation zu schützen.</p></div>
+  <img src="{{ logo }}" alt="">
+</div>
+<table>
+  <thead><tr><th style="width:32%">Bezeichnung</th><th>Beschreibung</th>{% if has_link %}<th style="width:22%">Link</th>{% endif %}</tr></thead>
+  <tbody>{% for t in toms %}<tr><td><strong>{{ t.name }}</strong></td><td>{{ t.description or '' }}</td>{% if has_link %}<td style="word-break:break-all">{{ t.link or '' }}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

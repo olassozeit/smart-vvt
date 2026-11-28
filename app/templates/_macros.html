@@ -1,0 +1,43 @@
+{# Wiederverwendbare Eingabefelder mit automatischem Speichern #}
+{% macro text(label, field, value, url, editable=true, locked=false, wide=false, kind='text', hint='', type='text', maxlength=None, placeholder='') -%}
+<div class="field{{ ' wide' if wide }}">
+  <label>{{ label }}</label>
+  {% if kind == 'textarea' %}
+  <textarea {% if editable and not locked %}data-save data-kind="textarea" data-url="{{ url }}" data-field="{{ field }}"{% else %}disabled{% endif %}
+    {% if maxlength %}maxlength="{{ maxlength }}"{% endif %} placeholder="{{ placeholder }}">{{ value or '' }}</textarea>
+  {% else %}
+  <input type="{{ type }}" value="{{ value or '' }}" {% if editable and not locked %}data-save data-kind="{{ 'text' if type == 'text' else type }}" data-url="{{ url }}" data-field="{{ field }}"{% else %}disabled{% endif %}
+    {% if maxlength %}maxlength="{{ maxlength }}"{% endif %} placeholder="{{ placeholder }}">
+  {% endif %}
+  {% if locked %}<span class="lockhint">🔒 von der Verarbeitungstätigkeit vorgegeben</span>{% endif %}
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro setting_field(label, key, value, type='text', hint='', wide=false, maxlength=None, placeholder='') -%}
+<div class="field{{ ' wide' if wide }}">
+  <label>{{ label }}</label>
+  <input type="{{ type }}" value="{{ value or '' }}" data-save data-kind="{{ 'text' if type in ('text','email','url') else type }}" data-url="{{ url_for('api.setting_update') }}" data-key="{{ key }}"
+    {% if maxlength %}maxlength="{{ maxlength }}"{% endif %} placeholder="{{ placeholder }}" autocomplete="off">
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro setting_select(label, key, value, options, hint='') -%}
+<div class="field">
+  <label>{{ label }}</label>
+  <select data-save data-kind="select" data-url="{{ url_for('api.setting_update') }}" data-key="{{ key }}">
+    {% for v, l in options %}<option value="{{ v }}" {{ 'selected' if v == value }}>{{ l }}</option>{% endfor %}
+  </select>
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro setting_check(label, key, value, hint='') -%}
+<div class="field check-host">
+  <label class="check" style="color:var(--text);font-size:.95rem;font-weight:400">
+    <input type="checkbox" {{ 'checked' if value in ('1','true','on') }} data-save data-kind="checkbox" data-url="{{ url_for('api.setting_update') }}" data-key="{{ key }}">
+    <span>{{ label }}{% if hint %}<span class="desc">{{ hint }}</span>{% endif %}</span>
+  </label>
+</div>
+{%- endmacro %}
